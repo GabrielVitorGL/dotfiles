@@ -28,6 +28,7 @@ hyprpicker
 hyprpolkitagent
 hyprshot
 icoextract
+imagemagick
 kitty
 lib32-gamemode
 lib32-vulkan-radeon

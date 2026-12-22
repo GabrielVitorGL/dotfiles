@@ -93,6 +93,7 @@ RANDOM_ON_BOOT = STATE / "random-on-boot"
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 ORIGINAL_WALLPAPER = CONFIG / "hypr/wallpapers/night.jpg"
 WALLPAPERS = DATA / "wallpapers/desktop-themes"
+FASTFETCH_LOGO = CONFIG / "fastfetch/images/blue.png"
 LINKS = {
     "waybar/desktop-theme.css": "waybar.css",
     "waybar/desktop-theme.json": "waybar.json",
@@ -155,6 +156,8 @@ active_tab_background {p.accent}
 inactive_tab_foreground {p.muted}
 inactive_tab_background {p.surface}
 tab_bar_background {p.base}
+color110 {p.accent}
+color111 {p.accent}
 """
     kitty += "".join(f"color{i} {color}\n" for i, color in enumerate(ansi + bright))
     dunst = ""
@@ -175,6 +178,15 @@ def blend_with_text(color, text):
     channels = [round((3 * int(color[i:i + 2], 16) + int(text[i:i + 2], 16)) / 4)
                 for i in (1, 3, 5)]
     return "#" + "".join(f"{channel:02x}" for channel in channels)
+
+
+def render_fastfetch_logo(palette, bundle, magick):
+    subprocess.run([
+        magick, str(FASTFETCH_LOGO), "-colorspace", "gray", "-colorspace", "sRGB",
+        "(", "-size", "1x170", f"gradient:{palette.base}-{palette.accent}",
+        "-size", "1x86", f"gradient:{palette.accent}-{palette.text}", "-append", ")",
+        "-clut", "-strip", str(bundle / "fastfetch-logo.png"),
+    ], check=True)
 
 
 def active_theme():
@@ -315,6 +327,9 @@ def apply(key, *, startup=False):
         bundle.mkdir()
         for filename, content in render(palette).items():
             (bundle / filename).write_text(content)
+        magick = shutil.which("magick")
+        if magick and FASTFETCH_LOGO.is_file():
+            render_fastfetch_logo(palette, bundle, magick)
         (bundle / "name").write_text(key + "\n")
         generation = STATE / Path(temporary).name.replace("update-", "palette-", 1)
         bundle.rename(generation)
@@ -343,7 +358,9 @@ def restore_at_startup():
             apply(key, startup=True)
             save_boot_id(boot_id)
             return
-    if not all((CONFIG / relative).is_file() for relative in LINKS):
+    logo_missing = (FASTFETCH_LOGO.is_file() and shutil.which("magick")
+                    and not (CURRENT / "fastfetch-logo.png").is_file())
+    if logo_missing or not all((CONFIG / relative).is_file() for relative in LINKS):
         apply(active, startup=True)
         return
     apply_wallpaper(active)
