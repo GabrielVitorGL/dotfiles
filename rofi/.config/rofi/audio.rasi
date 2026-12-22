@@ -1,10 +1,11 @@
+@import "./colors.rasi"
+
 * {
-    bg:      #1a1b26;
-    bg-alt:  #24253a;
-    fg:      #ffffff;
-    fg-dim:  #7984A4;
-    accent:  #4c699c;
-    urgent:  #bf616a;
+    bg:      var(background);
+    bg-alt:  var(background-alt);
+    fg:      var(foreground);
+    fg-dim:  var(muted);
+    accent:  var(selected);
 
     background-color: transparent;
     text-color: @fg;

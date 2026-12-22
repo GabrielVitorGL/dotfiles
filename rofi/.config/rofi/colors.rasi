@@ -14,4 +14,7 @@
     selected:       #FB958BFF;
     active:         #414868FF;
     urgent:         #F7768EFF;
+    muted:          #AEBBD1FF;
 }
+
+@import "./desktop-theme.rasi"

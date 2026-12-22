@@ -1,3 +1,5 @@
+@import url("desktop-theme.css");
+
 * {
   /* `otf-font-awesome` is required to be installed for icons */
   font-family: JetBrainsMono Nerd Font;
@@ -5,8 +7,8 @@
 }
 
 window#waybar {
-  background-color: rgba(26, 27, 38, 0.5);
-  color: #ffffff;
+  background-color: alpha(@desktop_base, 0.5);
+  color: @desktop_text;
   transition-property: background-color;
   transition-duration: 0.5s;
   border-top: 8px transparent;
@@ -20,8 +22,8 @@ window#waybar.hidden {
 }
 
 #workspaces button {
-  padding: 0 5px;
-  color: #7984A4;
+  padding: 0 7px 0 3px;
+  color: @desktop_muted;
   background-color: transparent;
   /* Use box-shadow instead of border so the text isn't offset */
   box-shadow: inset 0 -3px transparent;
@@ -31,22 +33,23 @@ window#waybar.hidden {
 }
 
 #workspaces button.focused {
-  color: #bf616a;
+  color: @desktop_danger;
 }
 
 #workspaces button.active {
-  color: #6a92d7;
+  color: @desktop_accent;
 }
 
 #workspaces button.urgent {
-  background-color: #eb4d4b;
+  color: @desktop_base;
+  background-color: @desktop_danger;
 }
 
 #window {
   /* border-radius: 20px; */
   /* padding-left: 10px; */
   /* padding-right: 10px; */
-  color: #64727d;
+  color: @desktop_muted;
 }
 
 #clock,
@@ -55,7 +58,6 @@ window#waybar.hidden {
 #memory,
 #disk,
 #temperature,
-#backlight,
 #network,
 #pulseaudio,
 #custom-media,
@@ -65,6 +67,7 @@ window#waybar.hidden {
 #mpd,
 #bluetooth,
 #custom-hyprPicker,
+#custom-launcher,
 #custom-power-menu,
 #custom-spotify,
 #custom-weather,
@@ -79,72 +82,70 @@ window#waybar.hidden {
 #custom-weather.snowyIcyNight,
 #custom-weather.default {
   padding: 0 10px;
-  color: #e5e5e5;
+  color: @desktop_text;
   /* color: #bf616a; */
   border-radius: 9.5px;
-  background-color: #1f2530;
+  background-color: @desktop_surface;
 }
 
 #window,
 #workspaces {
   margin: 0 4px;
   border-radius: 7.8px;
-  background-color: #1f2530;
+  background-color: @desktop_surface;
 }
 
 #cpu {
-  color: #fb958b;
-  background-color: #1f2530;
+  color: @desktop_danger;
+  background-color: @desktop_surface;
 }
 
 #memory {
-  color: #ebcb8b;
-  background-color: #1f2530;
+  color: @desktop_warning;
+  background-color: @desktop_surface;
 }
 
 #custom-power-menu {
-  border-radius: 9.5px;
-  background-color: #1b242b;
+  color: @desktop_accent;
   border-radius: 7.5px;
-  padding: 0 5px;
+  padding: 0 17px 0 13px;
 }
 
 #custom-launcher {
-  background-color: #1b242b;
-  color: #6a92d7;
+  color: @desktop_accent;
   border-radius: 7.5px;
-  padding: 0 3px;
+  padding: 0 14px 0 12px;
 }
 
 #custom-weather.severe {
-  color: #eb937d;
+  color: @desktop_danger;
 }
 
 #custom-weather.sunnyDay {
-  color: #c2ca76;
+  color: @desktop_warning;
 }
 
 #custom-weather.clearNight {
-  color: #cad3f5;
+  color: @desktop_secondary;
 }
 
 #custom-weather.cloudyFoggyDay,
 #custom-weather.cloudyFoggyNight {
-  color: #c2ddda;
+  color: @desktop_muted;
 }
 
 #custom-weather.rainyDay,
 #custom-weather.rainyNight {
-  color: #5aaca5;
+  color: @desktop_accent;
 }
 
 #custom-weather.showyIcyDay,
 #custom-weather.snowyIcyNight {
-  color: #d6e7e5;
+  color: @desktop_text;
 }
 
 #custom-weather.default {
-  color: #dbd9d8;
+  color: @desktop_text;
 }
 
 /* If workspaces is the leftmost module, omit left margin */
@@ -158,40 +159,35 @@ window#waybar.hidden {
 }
 
 #pulseaudio {
-  color: #7d9bba;
-}
-
-#backlight {
-  /* color: #EBCB8B; */
-  color: #8fbcbb;
+  color: @desktop_accent;
 }
 
 #clock {
-  color: #c8d2e0;
+  color: @desktop_text;
   /* background-color: #14141e; */
 }
 
 #battery {
-  color: #c0caf5;
+  color: @desktop_secondary;
   /* background-color: #90b1b1; */
 }
 
 #battery.charging,
 #battery.full,
 #battery.plugged {
-  color: #26a65b;
+  color: @desktop_success;
   /* background-color: #26a65b; */
 }
 
 @keyframes blink {
   to {
-    background-color: rgba(30, 34, 42, 0.5);
-    color: #abb2bf;
+    background-color: @desktop_raised;
+    color: @desktop_muted;
   }
 }
 
 #battery.critical:not(.charging) {
-  color: #f53c3c;
+  color: @desktop_danger;
   animation-name: blink;
   animation-duration: 0.5s;
   animation-timing-function: linear;
@@ -200,49 +196,50 @@ window#waybar.hidden {
 }
 
 label:focus {
-  background-color: #000000;
+  background-color: @desktop_base;
 }
 
 #disk {
-  background-color: #964b00;
+  background-color: @desktop_raised;
 }
 
 #bluetooth {
-  color: #707d9d;
+  color: @desktop_muted;
 }
 
 #bluetooth.disconnected {
-  color: #f53c3c;
+  color: @desktop_danger;
 }
 
 #network {
-  color: #b48ead;
+  color: @desktop_secondary;
 }
 
 #network.disconnected {
-  color: #f53c3c;
+  color: @desktop_danger;
 }
 
 #custom-media {
-  background-color: #66cc99;
-  color: #2a5c45;
+  background-color: @desktop_success;
+  color: @desktop_base;
   min-width: 100px;
 }
 
 #custom-media.custom-spotify {
-  background-color: #66cc99;
+  background-color: @desktop_success;
 }
 
 #custom-media.custom-vlc {
-  background-color: #ffa000;
+  background-color: @desktop_warning;
 }
 
 #temperature {
-  background-color: #f0932b;
+  color: @desktop_base;
+  background-color: @desktop_warning;
 }
 
 #temperature.critical {
-  background-color: #eb4d4b;
+  background-color: @desktop_danger;
 }
 
 #tray > .passive {
@@ -251,45 +248,45 @@ label:focus {
 
 #tray > .needs-attention {
   -gtk-icon-effect: highlight;
-  background-color: #eb4d4b;
+  background-color: @desktop_danger;
 }
 
 #idle_inhibitor {
-  background-color: #2d3436;
+  background-color: @desktop_raised;
 }
 
 #idle_inhibitor.activated {
-  background-color: #ecf0f1;
-  color: #2d3436;
+  background-color: @desktop_accent;
+  color: @desktop_base;
 }
 
 #mpd {
-  color: #2a5c45;
+  color: @desktop_success;
 }
 
 #mpd.disconnected {
-  color: #f53c3c;
+  color: @desktop_danger;
 }
 
 #mpd.stopped {
-  color: #90b1b1;
+  color: @desktop_muted;
 }
 
 #mpd.paused {
-  color: #51a37a;
+  color: @desktop_success;
 }
 
 #language {
-  background: #00b093;
-  color: #740864;
+  background: @desktop_secondary;
+  color: @desktop_base;
   padding: 0 5px;
   margin: 0 5px;
   min-width: 16px;
 }
 
 #keyboard-state {
-  background: #97e1ad;
-  color: #000000;
+  background: @desktop_success;
+  color: @desktop_base;
   padding: 0 0px;
   margin: 0 5px;
   min-width: 16px;
@@ -303,7 +300,7 @@ label:focus {
   padding: 0 10px;
   margin: 0 4px;
   /* background-color: #1db954; */
-  color: #abb2bf;
+  color: @desktop_muted;
 }
 
 #keyboard-state > label.locked {

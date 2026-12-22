@@ -98,7 +98,7 @@
 	idle_threshold = 0
 
 	# Which monitor should the notifications be displayed on.
-	monitor = 0
+	monitor = DP-6
 
 	# Display notification on focused monitor. Possible modes are:
 	# mouse: follow mouse pointer
