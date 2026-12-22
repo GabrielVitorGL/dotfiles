@@ -2,6 +2,7 @@
 """Choose and apply the desktop palette for this Hyprland session."""
 
 import argparse
+from colorsys import rgb_to_hls
 import fcntl
 from dataclasses import dataclass
 from html import escape
@@ -181,11 +182,25 @@ def blend_with_text(color, text):
 
 
 def render_fastfetch_logo(palette, bundle, magick):
+    output = bundle / "fastfetch-logo.png"
+    if palette is PALETTES["azul"]:
+        shutil.copyfile(FASTFETCH_LOGO, output)
+        return
+
+    rgb = bytes.fromhex(palette.accent[1:])
+    hue, _, saturation = rgb_to_hls(*(channel / 255 for channel in rgb))
+    saturation_percent = 100
+    if saturation < 0.05:
+        rgb = bytes.fromhex(palette.secondary[1:])
+        hue, _, _ = rgb_to_hls(*(channel / 255 for channel in rgb))
+        saturation_percent = 30
+
+    # The original illustration's blue is centered around 215 degrees.
+    hue_delta = (hue * 360 - 215 + 180) % 360 - 180
+    hue_percent = 100 + hue_delta / 1.8
     subprocess.run([
-        magick, str(FASTFETCH_LOGO), "-colorspace", "gray", "-colorspace", "sRGB",
-        "(", "-size", "1x170", f"gradient:{palette.base}-{palette.accent}",
-        "-size", "1x86", f"gradient:{palette.accent}-{palette.text}", "-append", ")",
-        "-clut", "-strip", str(bundle / "fastfetch-logo.png"),
+        magick, str(FASTFETCH_LOGO), "-set", "option:modulate:colorspace", "HSL",
+        "-modulate", f"100,{saturation_percent},{hue_percent:.5f}", str(output),
     ], check=True)
 
 
