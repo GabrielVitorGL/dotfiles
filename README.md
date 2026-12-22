@@ -29,9 +29,8 @@ The monitor layout and notification output use `DP-6`, `DP-1` and `HDMI-A-1`.
 The Ethernet widget uses `enp7s0`. Update the Hyprland, Dunst and Waybar
 configuration if your outputs or wired interface have other names.
 
-## Personal wallpapers
+## Wallpapers
 
-Midnight Blue includes its wallpaper. The other themes read their images from
-`${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/desktop-themes/`. The matching
-images are stored in the personal backup. If a wallpaper is missing, the theme
-uses the Midnight Blue wallpaper.
+All 16 wallpapers ship with the Hyprland configuration. To override a theme's
+wallpaper locally, place an image with the same filename under
+`${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/desktop-themes/`.

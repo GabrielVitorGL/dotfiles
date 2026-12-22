@@ -94,6 +94,7 @@ RANDOM_ON_BOOT = STATE / "random-on-boot"
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 ORIGINAL_WALLPAPER = CONFIG / "hypr/wallpapers/night.jpg"
 WALLPAPERS = DATA / "wallpapers/desktop-themes"
+BUNDLED_WALLPAPERS = ORIGINAL_WALLPAPER.parent / "desktop-themes"
 FASTFETCH_LOGO = CONFIG / "fastfetch/images/blue.png"
 LINKS = {
     "waybar/desktop-theme.css": "waybar.css",
@@ -255,11 +256,15 @@ def process_ids(name):
 
 
 def apply_wallpaper(key):
-    paths = {name: WALLPAPERS / f"{name}.{WALLPAPER_FORMATS.get(name, 'jpg')}" for name in PALETTES}
-    paths["azul"] = ORIGINAL_WALLPAPER
-    path = paths[key] if paths[key].is_file() else ORIGINAL_WALLPAPER
+    filenames = {name: f"{name}.{WALLPAPER_FORMATS.get(name, 'jpg')}" for name in PALETTES if name != "azul"}
+    directories = (WALLPAPERS, BUNDLED_WALLPAPERS)
+    path = ORIGINAL_WALLPAPER
+    if key in filenames:
+        candidates = (directory / filenames[key] for directory in directories)
+        path = next((candidate for candidate in candidates if candidate.is_file()), path)
     args = ["-o", "*", "-i", str(path), "-m", "fill"]
-    managed_paths = {str(image) for image in paths.values()}
+    managed_paths = {str(ORIGINAL_WALLPAPER)}
+    managed_paths.update(str(directory / filename) for directory in directories for filename in filenames.values())
     managed_paths.update(str(WALLPAPERS / f"{name}.jpg") for name in WALLPAPER_FORMATS)
     display = os.fsencode("WAYLAND_DISPLAY=" + os.environ["WAYLAND_DISPLAY"])
     previous = []
