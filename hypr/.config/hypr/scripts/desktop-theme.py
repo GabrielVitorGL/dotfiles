@@ -5,6 +5,7 @@ import argparse
 from colorsys import rgb_to_hls
 import fcntl
 from dataclasses import dataclass
+from datetime import date
 from html import escape
 import json
 import os
@@ -13,6 +14,7 @@ from random import choice
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from unicodedata import normalize
@@ -69,6 +71,22 @@ PALETTES = {
                          "#e0fff3", "#b2d2c5", "#37ffd2", "#b5f66e", "#63f5bf", "#ffdc75", "#ff9c93"),
 }
 
+HOLIDAY_PALETTES = {
+    "christmas": Palette("Christmas", "green", "#101e19", "#172c24", "#233b31",
+                         "#fff4e3", "#c5d8ca", "#ffce79", "#91e4b6", "#a7e6a2", "#ffda92", "#ffa3aa"),
+    "new-year": Palette("New Year", "blue", "#12162c", "#1c2440", "#2a3351",
+                         "#f7f2ff", "#c5cde6", "#ffdb8e", "#a7caff", "#a6e5d0", "#ffe59f", "#ffa6bd"),
+    "easter": Palette("Easter", "purple", "#1e1428", "#2d2037", "#3b2a49",
+                     "#fbf0ff", "#dbc9e5", "#d4b6ff", "#ffb9d6", "#aee1bf", "#fadc9b", "#ffa8ba"),
+    "sao-joao": Palette("São João", "orange", "#221512", "#30201d", "#432b28",
+                       "#fff2de", "#e2c8be", "#ffc46c", "#ffab96", "#b7dda5", "#ffdf94", "#ffa4ad"),
+    "halloween": Palette("Halloween", "orange", "#1b1225", "#291b34", "#3c2848",
+                         "#fff0e2", "#dcc8e6", "#ffac62", "#d8b5ff", "#bde7a2", "#ffdb8e", "#ffa3b2"),
+}
+ALL_PALETTES = PALETTES | HOLIDAY_PALETTES
+FIXED_HOLIDAYS = {(1, 1): "new-year", (6, 24): "sao-joao",
+                  (10, 31): "halloween", (12, 25): "christmas"}
+
 WALLPAPER_FORMATS = {"ambar": "png", "arcade": "png"}
 SEARCH_ALIASES = {
     "azul": "Azul Noturno",
@@ -91,6 +109,7 @@ STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") /
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 CURRENT = STATE / "current"
 RANDOM_ON_BOOT = STATE / "random-on-boot"
+REGULAR_THEME = STATE / "regular-theme"
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 ORIGINAL_WALLPAPER = CONFIG / "hypr/wallpapers/night.jpg"
 WALLPAPERS = DATA / "wallpapers/desktop-themes"
@@ -127,7 +146,7 @@ def render(p):
         for role, color in vars(p).items() if color.startswith("#")
     )
     clock = {
-        "format": f'<span foreground="{p.danger}"></span> {{:%I:%M %p}}',
+        "format": f'<span foreground="{p.danger}"></span> {{:%H:%M}}',
         "format-alt": f'<span foreground="{p.danger}"></span> {{:%a %b %d}}',
     }
     rofi = f"""* {{
@@ -210,11 +229,22 @@ def active_theme():
         key = (CURRENT / "name").read_text().strip()
     except FileNotFoundError:
         return "azul"
+    return key if key in ALL_PALETTES else "azul"
+
+
+def regular_theme():
+    try:
+        key = REGULAR_THEME.read_text().strip()
+    except FileNotFoundError:
+        key = active_theme()
     return key if key in PALETTES else "azul"
 
 
 def choose():
     active = active_theme()
+    holiday_active = active in HOLIDAY_PALETTES
+    selected = regular_theme() if holiday_active else active
+    selected_marker = "  (after holiday)" if holiday_active else "  (active)"
     keys = ["random-on-boot", *PALETTES]
     status = "On" if RANDOM_ON_BOOT.is_file() else "Off"
     rows = [f"Randomize on boot  ({status})"]
@@ -223,7 +253,7 @@ def choose():
             f'<span background="{color}">\u00a0\u00a0</span>'
             for color in (palette.raised, palette.accent, palette.secondary, palette.text)
         )
-        marker = "  (active)" if key == active else ""
+        marker = selected_marker if key == selected else ""
         alias = SEARCH_ALIASES.get(key, palette.name)
         plain_alias = normalize("NFKD", alias).encode("ascii", "ignore").decode("ascii")
         search = f"{palette.name} {alias} {plain_alias}"
@@ -232,7 +262,7 @@ def choose():
 
     command = ["rofi", "-dmenu", "-i", "-no-case-smart", "-normalize-match",
                "-no-show-icons", "-no-custom", "-markup-rows", "-format", "i",
-               "-selected-row", str(keys.index(active)),
+               "-selected-row", str(keys.index(selected)),
                "-theme-str", f"""window {{ width: 470px; border: 1px; }}
 mainbox {{ padding: 20px; }}
 listview {{ lines: {len(rows)}; scrollbar: false; }}
@@ -240,6 +270,8 @@ element {{ padding: 8px 10px; }}
 textbox-prompt-colon {{ str: "Themes"; padding: 5px 8px 5px 0; }}
 entry {{ placeholder: "Search themes…"; placeholder-color: @muted; }}
 """]
+    if holiday_active:
+        command.extend(["-mesg", f"Holiday theme today: {escape(ALL_PALETTES[active].name)}"])
     result = subprocess.run(command, input="\n".join(rows), text=True, stdout=subprocess.PIPE)
     if result.returncode == 1:
         return None
@@ -256,7 +288,7 @@ def process_ids(name):
 
 
 def apply_wallpaper(key):
-    filenames = {name: f"{name}.{WALLPAPER_FORMATS.get(name, 'jpg')}" for name in PALETTES if name != "azul"}
+    filenames = {name: f"{name}.{WALLPAPER_FORMATS.get(name, 'jpg')}" for name in ALL_PALETTES if name != "azul"}
     directories = (WALLPAPERS, BUNDLED_WALLPAPERS)
     path = ORIGINAL_WALLPAPER
     if key in filenames:
@@ -329,7 +361,7 @@ def refresh(palette, *, startup=False):
 
 
 def apply(key, *, startup=False):
-    palette = PALETTES[key]
+    palette = ALL_PALETTES[key]
     if minimum_contrast(palette) < 4.5:
         raise ValueError(f"Insufficient contrast in {palette.name}")
 
@@ -362,21 +394,82 @@ def apply(key, *, startup=False):
         shutil.rmtree(previous)
 
 
-def save_boot_id(boot_id):
-    with tempfile.TemporaryDirectory(prefix="boot-", dir=STATE) as temporary:
-        pending = Path(temporary) / RANDOM_ON_BOOT.name
-        pending.write_text(boot_id)
-        pending.replace(RANDOM_ON_BOOT)
+def write_state(path, value):
+    with tempfile.TemporaryDirectory(prefix="state-", dir=STATE) as temporary:
+        pending = Path(temporary) / path.name
+        pending.write_text(value + "\n")
+        pending.replace(path)
+
+
+def easter_sunday(year):
+    # Gregorian computus (Meeus/Jones/Butcher).
+    century, year_in_century = divmod(year, 100)
+    golden_number = year % 19
+    leap_centuries, century_remainder = divmod(century, 4)
+    correction = (century - (century + 8) // 25 + 1) // 3
+    epact = (19 * golden_number + century - leap_centuries - correction + 15) % 30
+    leap_years, year_remainder = divmod(year_in_century, 4)
+    weekday = (32 + 2 * century_remainder + 2 * leap_years - epact - year_remainder) % 7
+    lunar_correction = (golden_number + 11 * epact + 22 * weekday) // 451
+    month, day_offset = divmod(epact + weekday - 7 * lunar_correction + 114, 31)
+    return date(year, month, day_offset + 1)
+
+
+def holiday_theme(today):
+    return FIXED_HOLIDAYS.get((today.month, today.day)) or (
+        "easter" if today == easter_sunday(today.year) else None
+    )
+
+
+def sync_holiday(today, *, startup=False):
+    active = active_theme()
+    holiday = holiday_theme(today)
+    if holiday:
+        if active in PALETTES and not REGULAR_THEME.is_file():
+            write_state(REGULAR_THEME, active)
+        if startup and RANDOM_ON_BOOT.is_file():
+            write_state(RANDOM_ON_BOOT, BOOT_ID.read_text().strip())
+        if active != holiday:
+            apply(holiday, startup=startup)
+        elif startup:
+            apply_wallpaper(holiday)
+        return True
+    if active in HOLIDAY_PALETTES or REGULAR_THEME.is_file():
+        apply(regular_theme(), startup=startup)
+        REGULAR_THEME.unlink(missing_ok=True)
+        if startup and RANDOM_ON_BOOT.is_file():
+            write_state(RANDOM_ON_BOOT, BOOT_ID.read_text().strip())
+        return True
+    return False
+
+
+def watch_holidays():
+    instance = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+    with (instance / "desktop-theme-calendar.lock").open("w") as watcher:
+        try:
+            fcntl.flock(watcher, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        while (instance / ".socket.sock").is_socket():
+            try:
+                with (STATE / "lock").open("w") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    sync_holiday(date.today())
+            except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+                print(f"Could not update the holiday theme: {error}", file=sys.stderr)
+            time.sleep(15)
 
 
 def restore_at_startup():
+    if sync_holiday(date.today(), startup=True):
+        return
     active = active_theme()
     if RANDOM_ON_BOOT.is_file():
         boot_id = BOOT_ID.read_text().strip()
         if RANDOM_ON_BOOT.read_text().strip() != boot_id:
             key = choice([key for key in PALETTES if key != active])
             apply(key, startup=True)
-            save_boot_id(boot_id)
+            write_state(RANDOM_ON_BOOT, boot_id)
             return
     logo_missing = (FASTFETCH_LOGO.is_file() and shutil.which("magick")
                     and not (CURRENT / "fastfetch-logo.png").is_file())
@@ -391,25 +484,30 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", choices=PALETTES)
     mode.add_argument("--startup", action="store_true", help="restore or randomize the theme at startup")
+    mode.add_argument("--watch-holidays", action="store_true", help="apply holiday themes when the date changes")
     mode.add_argument("--wallpaper", action="store_true", help="restore the selected wallpaper")
     mode.add_argument("--check", action="store_true", help="check contrast for all palettes")
     args = parser.parse_args()
     if args.check:
-        for palette in PALETTES.values():
+        for palette in ALL_PALETTES.values():
             ratio = minimum_contrast(palette)
             print(f"{palette.name}: {ratio:.2f}:1")
             if ratio < 4.5:
                 raise SystemExit(1)
         return
 
-    interactive = not (args.apply or args.wallpaper or args.startup)
+    interactive = not (args.apply or args.wallpaper or args.startup or args.watch_holidays)
     try:
         key = choose() if interactive else args.apply
         if interactive and key is None:
             return
         STATE.mkdir(parents=True, exist_ok=True)
+        if args.watch_holidays:
+            watch_holidays()
+            return
         with (STATE / "lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            today = date.today()
             if args.startup:
                 restore_at_startup()
             elif args.wallpaper:
@@ -419,10 +517,17 @@ def main():
                     RANDOM_ON_BOOT.unlink()
                     message = "Randomize on boot is off."
                 else:
-                    save_boot_id(BOOT_ID.read_text().strip())
+                    write_state(RANDOM_ON_BOOT, BOOT_ID.read_text().strip())
                     message = "Randomize on boot is on. The next boot will use a different theme."
                 subprocess.run(["notify-send", "Desktop Themes", message], check=False)
+            elif holiday_theme(today):
+                write_state(REGULAR_THEME, key)
+                sync_holiday(today)
+                if interactive:
+                    subprocess.run(["notify-send", "Desktop Themes",
+                                    f"{PALETTES[key].name} will be used after today's holiday."], check=False)
             else:
+                REGULAR_THEME.unlink(missing_ok=True)
                 apply(key)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         if interactive:

@@ -20,6 +20,12 @@ The first Hyprland session creates the generated theme files. Press
 The search accepts uppercase and lowercase queries, including the original
 Portuguese theme names.
 
+Holiday themes override the regular theme on New Year's Day (January 1),
+Easter Sunday, São João (June 24), Halloween (October 31) and Christmas
+(December 25). Hyprland checks the local date at startup and while you
+are logged in. A regular theme chosen during a holiday takes effect
+after the holiday ends. Holiday themes are excluded from the boot shuffle.
+
 Kitty uses the active theme accent for the Bash prompt. With ImageMagick
 installed, the selector recolors the Fastfetch logo. Open a terminal or run
 `fastfetch` in a shell that has loaded the repository's Bash configuration
@@ -31,6 +37,6 @@ configuration if your outputs or wired interface have other names.
 
 ## Wallpapers
 
-All 16 wallpapers ship with the Hyprland configuration. To override a theme's
+The regular and holiday wallpapers ship with the Hyprland configuration. To override a theme's
 wallpaper locally, place an image with the same filename under
 `${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/desktop-themes/`.

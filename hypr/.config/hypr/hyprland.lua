@@ -101,7 +101,8 @@ hl.window_rule({ ["name"] = "zzz-fullscreen", ["fullscreen"] = true, ["match"] =
 dofile(config_home .. "/hypr/keybindings.lua")
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd('python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/desktop-theme.py" --startup; waybar & exec dunst')
+    local themes = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/desktop-theme.py"'
+    hl.exec_cmd(themes .. ' --startup; ' .. themes .. ' --watch-holidays & waybar & exec dunst')
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("fcitx5 -D")
     hl.exec_cmd("blueman-applet")
